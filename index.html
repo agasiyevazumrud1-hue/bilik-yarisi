@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="Üçüncü sinif şagirdləri üçün qrup əsaslı interaktiv oyun. Riyaziyyat və Azərbaycan dili fənnləri, hər sual 10 bal, 30 saniyə vaxt, müəllim cavabı yoxlayır.">
+<title>Bilik Yarışı — 3-cü sinif</title>
+<style>
+:root{--bg:#fff7e6;--card:#fff;--ink:#2d2d2d;--accent:#ff7a59;--ok:#2bb673;--bad:#e5484d;--blue:#4c6ef5}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;padding:16px;padding-top:calc(16px + env(safe-area-inset-top,0px))}
+h1{text-align:center;margin:8px 0 16px;font-size:28px}
+.screen{display:none;max-width:900px;margin:0 auto}
+.screen.active{display:block}
+.card{background:var(--card);border-radius:16px;padding:16px;box-shadow:0 4px 12px rgba(0,0,0,.08);margin-bottom:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+button{font:inherit;border:0;border-radius:12px;padding:12px 18px;cursor:pointer;background:var(--blue);color:#fff;font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+button.sec{background:#e9ecef;color:var(--ink)}
+button.big{font-size:18px;padding:14px 22px}
+input,select{font:inherit;padding:10px;border-radius:10px;border:1px solid #ccc;width:100%;margin-top:6px}
+.subj button{flex:1;min-width:200px;padding:24px;font-size:20px;background:#e9ecef;color:var(--ink)}
+.subj button.sel{background:var(--accent);color:#fff}
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.scores{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.score{background:var(--card);border-radius:14px;padding:10px;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.score .pts{font-size:28px;font-weight:700}
+.score small{color:#666}
+.board{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.tile{aspect-ratio:1.2;border-radius:16px;background:var(--accent);color:#fff;font-size:24px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:pointer;border:0;padding:6px;word-break:break-word}
+.tile small{font-size:13px;font-weight:400}
+.tile.done{background:#ccc;color:#333;font-size:15px;cursor:default}
+.hidden{display:none!important}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+#modal.open{display:flex}
+#modal .box{background:#fff;border-radius:20px;padding:20px;max-width:640px;width:100%;max-height:92vh;overflow:auto}
+.q{font-size:22px;font-weight:700;text-align:center;margin:8px 0 14px}
+.timer{font-size:44px;font-weight:800;text-align:center}
+.timer.low{color:var(--bad)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.opt{background:#f1f3f5;padding:14px;border-radius:12px;font-size:18px;text-align:center}
+.opt.ans{background:#d3f9d8;font-weight:700}
+.verdict{font-size:26px;font-weight:800;text-align:center;min-height:40px;margin:8px 0}
+.ok{color:var(--ok)}
+.bad{color:var(--bad)}
+.who{text-align:center;font-weight:600;color:#555}
+.note{text-align:center;color:var(--bad);font-weight:700;min-height:22px}
+@media(max-width:600px){.scores{grid-template-columns:repeat(2,1fr)}.board{grid-template-columns:repeat(2,1fr)}.opts{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<h1>🏆 Bilik Yarışı</h1>
+
+<!-- ===== QURULUM ===== -->
+<div id="setup" class="screen active">
+  <div class="card">
+    <h3>1. Fənn seçin</h3>
+    <div class="row subj">
+      <button data-s="math" onclick="pickSubj('math')">➗ Riyaziyyat</button>
+      <button data-s="az" onclick="pickSubj('az')">📖 Azərbaycan dili</button>
+    </div>
+  </div>
+  <div class="card">
+    <h3>2. Sinif</h3>
+    <input id="cls" value="3-cü sinif">
+  </div>
+  <div class="card">
+    <h3>3. Qruplar (hər qrupda 6 uşaq)</h3>
+    <div id="groupForm" class="groups"></div>
+  </div>
+  <div class="row"><button class="big" onclick="start()">Oyunu başlat ▶</button></div>
+</div>
+
+<!-- ===== OYUN ===== -->
+<div id="game" class="screen">
+  <div class="topbar">
+    <div><b id="subjName"></b> — <span id="clsName"></span></div>
+    <div id="left"></div>
+  </div>
+  <div id="scores" class="scores"></div>
+  <div class="card">
+    <div id="board" class="board"></div>
+    <div id="final" class="hidden" style="text-align:center;margin-top:14px"></div>
+  </div>
+  <div class="row"><button class="sec" onclick="backSetup()">Yeni oyun</button></div>
+</div>
+
+<!-- ===== SUAL PƏNCƏRƏSİ ===== -->
+<div id="modal">
+  <div class="box">
+    <div id="qText" class="q"></div>
+
+    <!-- qrup seçimi -->
+    <div id="chooser" class="hidden">
+      <p class="who">Bu sualı hansı qrup cavablandırır?</p>
+      <div id="groupBtns" class="row"></div>
+    </div>
+
+    <!-- cavablandırma -->
+    <div id="attempt" class="hidden">
+      <div id="who" class="who"></div>
+      <div id="timer" class="timer">30</div>
+      <div id="timeNote" class="note"></div>
+      <div id="opts" class="opts"></div>
+      <div class="row">
+        <button class="sec" id="btnReveal" onclick="reveal()">Cavabı göstər</button>
+      </div>
+      <p class="who" style="margin-top:14px">Müəllim yoxlayır:</p>
+      <div class="row">
+        <button id="btnDuz" class="big" style="background:var(--ok)" onclick="verdict(true)">Düz ✅</button>
+        <button id="btnSehv" class="big" style="background:var(--bad)" onclick="verdict(false)">Səhv ❌</button>
+      </div>
+      <div id="verdict" class="verdict"></div>
+      <div class="row"><button id="nextBtn" class="hidden" onclick="nextStep()">Növbəti</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const BANK = {
+  math: [
+    ["48 + 37 = ?", ["75","85","95","80"], "85"],
+    ["120 − 45 = ?", ["65","75","85","55"], "75"],
+    ["6 × 7 = ?", ["36","42","48","49"], "42"],
+    ["8 × 9 = ?", ["72","63","81","70"], "72"],
+    ["56 : 8 = ?", ["6","7","8","9"], "7"],
+    ["81 : 9 = ?", ["7","8","9","6"], "9"],
+    ["3 × 9 = ?", ["18","27","24","21"], "27"],
+    ["63 : 7 = ?", ["8","9","7","6"], "9"],
+    ["24 : 4 = ?", ["5","6","7","8"], "6"],
+    ["7 × 4 = ?", ["21","28","35","24"], "28"],
+    ["100 − 36 = ?", ["64","74","54","66"], "64"],
+    ["45 : 5 = ?", ["7","8","9","10"], "9"]
+  ],
+  az: [
+    ["Hansı söz düzgün yazılıb?", ["məktəb","mekdəb","məqtəb","mektəb"], "məktəb"],
+    ["Sual cümləsi hansı işarə ilə bitir?", ["nöqtə","sual işarəsi","vergül","nida işarəsi"], "sual işarəsi"],
+    ["“Kitab” sözü neçə hecadan ibarətdir?", ["1","2","3","4"], "2"],
+    ["Hansı söz isimdir?", ["qaçmaq","kitab","gözəl","tez"], "kitab"],
+    ["Hansı söz feildir?", ["ağac","oxumaq","böyük","məktəb"], "oxumaq"],
+    ["Hansı söz sifətdir?", ["qırmızı","qaçdı","ev","gəldi"], "qırmızı"],
+    ["“Məktəb” sözünün cəmi hansıdır?", ["məktəblər","məktəbə","məktəbi","məktəbdə"], "məktəblər"],
+    ["Cümlənin əvvəlində hansı hərf yazılır?", ["böyük hərf","kiçik hərf","rəqəm","işarə"], "böyük hərf"],
+    ["“Kiçik” sözünün əksi hansıdır?", ["balaca","böyük","yaxın","uzun"], "böyük"],
+    ["Hansı söz saitlə başlayır?", ["ev","alma","kitab","gül"], "alma"],
+    ["“Mən” sözü hansı nitq hissəsidir?", ["əvəzlik","isim","sifət","feil"], "əvəzlik"],
+    ["Hansı söz təkdir?", ["uşaqlar","kitablar","ağaclar","kitab"], "kitab"]
+  ]
+};
+
+let S = { subject:null, groups:[], tiles:[], cur:-1, attemptGroup:-1, secs:30, timer:null, answer:"" };
+let chosen = null;
+
+const $ = id => document.getElementById(id);
+const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+function showScreen(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active', s.id===id)); }
+
+/* ---------- QURULUM ---------- */
+function buildGroupInputs(){
+  $('groupForm').innerHTML = [0,1,2,3].map(i => `
+    <div class="card" style="margin:0">
+      <b>Qrup ${i+1}</b>
+      <input id="gn${i}" value="Qrup ${i+1}" placeholder="Qrupun adı">
+      ${[0,1,2,3,4,5].map(k => `<input id="m${i}_${k}" placeholder="${k+1}-ci uşaq" style="margin-top:6px">`).join('')}
+    </div>`).join('');
+}
+function pickSubj(k){
+  chosen = k;
+  document.querySelectorAll('.subj button').forEach(b => b.classList.toggle('sel', b.dataset.s===k));
+}
+function start(){
+  if(!chosen){ alert('Zəhmət olmasa fənn seçin.'); return; }
+  S.subject = chosen;
+  $('subjName').textContent = chosen==='math' ? 'Riyaziyyat' : 'Azərbaycan dili';
+  $('clsName').textContent = $('cls').value || '3-cü sinif';
+  S.groups = [0,1,2,3].map(i => ({
+    name: $('gn'+i).value.trim() || `Qrup ${i+1}`,
+    members: [0,1,2,3,4,5].map(k => $('m'+i+'_'+k).value.trim() || `Uşaq ${i*6+k+1}`),
+    score: 0, turn: 0
+  }));
+  S.tiles = shuffle(BANK[chosen]).slice(0,10).map(x => ({ q:x[0], o:x[1], a:x[2], done:false, tried:[], winner:null }));
+  renderScores(); renderBoard(); $('final').classList.add('hidden');
+  showScreen('game');
+}
+function backSetup(){ if(confirm('Oyun sıfırlansın?')){ showScreen('setup'); } }
+
+/* ---------- ÇƏRÇİVƏ ---------- */
+function renderScores(){
+  $('scores').innerHTML = S.groups.map(g => `
+    <div class="score"><div><b>${g.name}</b></div><div class="pts">${g.score}</div><small>${g.members.join(' & ')}</small></div>`).join('');
+}
+function renderBoard(){
+  const left = S.tiles.filter(t => !t.done).length;
+  $('left').textContent = left ? `Qalan sual: ${left}` : '';
+  $('board').innerHTML = S.tiles.map((t,i) => t.done
+    ? `<div class="tile done">${t.winner ? '✓ '+t.winner : '—<br><small>Heç kim</small>'}</div>`
+    : `<button class="tile" onclick="openQ(${i})">10<small>bal</small></button>`
+  ).join('');
+  if(!left){
+    const sorted = [...S.groups].sort((a,b)=>b.score-a.score);
+    $('final').classList.remove('hidden');
+    $('final').innerHTML = `<h2>Oyun bitdi! 🎉</h2>` + sorted.map((g,i)=>`<div>${i+1}. ${g.name} — <b>${g.score} bal</b></div>`).join('');
+  }
+  renderScores();
+}
+
+/* ---------- SUAL ---------- */
+function openQ(i){
+  S.cur = i;
+  const t = S.tiles[i];
+  $('qText').textContent = t.q;
+  $('modal').classList.add('open');
+  renderChooser();
+}
+function renderChooser(){
+  stopTimer();
+  const t = S.tiles[S.cur];
+  $('attempt').classList.add('hidden');
+  $('chooser').classList.remove('hidden');
+  const elig = S.groups.map((g,i)=>i).filter(i => !t.tried.includes(i));
+  $('groupBtns').innerHTML = elig.map(i => `<button onclick="startAttempt(${i})">${S.groups[i].name}</button>`).join('');
+}
+function startAttempt(g){
+  const grp = S.groups[g];
+  const member = grp.members[grp.turn % 2];
+  grp.turn++;
+  S.attemptGroup = g;
+  const t = S.tiles[S.cur];
+  S.answer = t.a;
+  $('chooser').classList.add('hidden');
+  $('attempt').classList.remove('hidden');
+  $('who').textContent = `${grp.name} — cavablandırır: ${member}`;
+  $('opts').innerHTML = shuffle(t.o).map(o => `<div class="opt">${o}</div>`).join('');
+  $('verdict').textContent = '';
+  $('timeNote').textContent = '';
+  $('btnDuz').disabled = false; $('btnSehv').disabled = false; $('btnReveal').disabled = false;
+  $('nextBtn').classList.add('hidden');
+  startTimer();
+}
+function startTimer(){
+  stopTimer();
+  S.secs = 30; drawTimer();
+  S.timer = setInterval(() => {
+    S.secs--; drawTimer();
+    if(S.secs <= 0){ stopTimer(); $('timeNote').textContent = 'Vaxt bitdi!'; }
+  }, 1000);
+}
+function stopTimer(){ clearInterval(S.timer); S.timer = null; }
+function drawTimer(){
+  $('timer').textContent = S.secs;
+  $('timer').classList.toggle('low', S.secs <= 10);
+}
+function reveal(){
+  document.querySelectorAll('.opt').forEach(el => el.classList.toggle('ans', el.textContent === S.answer));
+}
+function verdict(ok){
+  stopTimer();
+  const t = S.tiles[S.cur];
+  const g = S.groups[S.attemptGroup];
+  $('btnDuz').disabled = true; $('btnSehv').disabled = true; $('btnReveal').disabled = true;
+  if(ok){
+    g.score += 10;
+    t.done = true; t.winner = g.name;
+    $('verdict').innerHTML = `<span class="ok">DÜZ ✅ (+10 bal)</span>`;
+  } else {
+    t.tried.push(S.attemptGroup);
+    $('verdict').innerHTML = `<span class="bad">SƏHV ❌</span>`;
+    if(t.tried.length >= S.groups.length){
+      t.done = true;
+      $('verdict').innerHTML += `<div style="font-size:16px;color:#555">Heç bir qrup cavablandıra bilmədi</div>`;
+    }
+  }
+  $('nextBtn').textContent = t.done ? 'Bağla' : 'Digər qrupa keç →';
+  $('nextBtn').classList.remove('hidden');
+  renderScores();
+}
+function nextStep(){
+  const t = S.tiles[S.cur];
+  if(t.done){ closeModal(); } else { renderChooser(); }
+}
+function closeModal(){
+  stopTimer();
+  $('modal').classList.remove('open');
+  renderBoard();
+}
+
+buildGroupInputs();
+</script>
+</body>
+</html>
