@@ -56,6 +56,17 @@ input,select{font:inherit;padding:10px;border-radius:10px;border:1px solid #ccc;
 <!-- ===== QURULUM ===== -->
 <div id="setup" class="screen active">
   <div class="card">
+    <h3>📋 Qaydalar</h3>
+    <ol>
+      <li>Fənni və sinfi seçin, qrupların adlarını yazın (hər qrupda 6 uşaq).</li>
+      <li>Lövhədə “10 bal” yazılan qutucuqlardan birini seçin.</li>
+      <li>Sualı cavablandıracaq qrupu seçin. Uşaq 30 saniyə ərzində cavab verir.</li>
+      <li>Müəllim cavabı yoxlayır: düz olsa qrupa 10 bal verilir, səhv olsa bal verilmir və sual digər qrupa keçir.</li>
+      <li>Hər sual yalnız bir dəfə çıxır. Bir qrup eyni sualı ikinci dəfə cavablandıra bilməz.</li>
+      <li>Bütün suallar bitəndə ən çox bal toplayan qrup qalib olur.</li>
+    </ol>
+  </div>
+  <div class="card">
     <h3>1. Fənn seçin</h3>
     <div class="row subj">
       <button data-s="math" onclick="pickSubj('math')">➗ Riyaziyyat</button>
@@ -184,6 +195,33 @@ const BANK = {
   ]
 };
 
+BANK.az.push(["Ev sözünün cəmi hansıdır?", ["evlər","evə","evi","evdə"], "evlər"], ["Hansı söz saydır?", ["bir","gəl","oxu","yaz"], "bir"], ["Hansı söz hərəkət bildirir?", ["qaçmaq","kitab","gözəl","qırmızı"], "qaçmaq"], ["Hansı söz rəng adıdır?", ["ağ","qaç","ev","tez"], "ağ"], ["Hansı söz heyvan adıdır?", ["pişik","alma","kitab","gül"], "pişik"]);
+BANK.hard = [
+  ["Hansı söz mürəkkəbdir?", ["ayaqqabı","kitab","qırmızı","uşaq"], "ayaqqabı"],
+  ["“Gözəl” sözünün sinonimi hansıdır?", ["qəşəng","böyük","sürətli","soyuq"], "qəşəng"],
+  ["“Tez” sözünün antonimi hansıdır?", ["ləng","sürətli","yüngül","uca"], "ləng"],
+  ["Cəm şəkilçisi hansıdır?", ["-lar","-da","-dan","-ın"], "-lar"],
+  ["Hansı söz düzəltmə sözdür?", ["gözəllik","kitab","ev","qaç"], "gözəllik"],
+  ["Hansı söz dörd hecalıdır?", ["Azərbaycan","kitab","ev","alma"], "Azərbaycan"],
+  ["“Yaxşı” sözünün əksi hansıdır?", ["pis","gözəl","böyük","tez"], "pis"],
+  ["Hansı söz ümumi isimdir?", ["şəhər","Bakı","Nil","Qafqaz"], "şəhər"],
+  ["Hansı söz xüsusi isimdir?", ["Bakı","ev","kitab","uşaq"], "Bakı"],
+  ["Hansı söz nida bildirir?", ["Vay","ev","kitab","alma"], "Vay"],
+  ["Hansı söz ailə üzvüdür?", ["bacı","kitab","alma","qələm"], "bacı"],
+  ["Hansı söz əvəzlikdir?", ["onlar","kitab","gözəl","qaçdı"], "onlar"],
+  ["Hansı söz sıra saydır?", ["birinci","bir","iki","üç"], "birinci"]
+];
+function genMath(){
+  const pairs = [];
+  for(let a=2;a<=12;a++) for(let b=3;b<=12;b++) pairs.push([a,b]);
+  return shuffle(pairs).slice(0,29).map(([a,b]) => {
+    const p = a*b;
+    const d = [p+1,p-1,p+a,p-a,p+b,p-b].filter((x,i,arr) => x>0 && x!==p && arr.indexOf(x)===i);
+    if(Math.random() < 0.4){ const w = [a+1,a-1,a+3,a*2].filter((x,i,arr) => x>0 && x!==a && arr.indexOf(x)===i); return [`${p} : ${b} = ?`, [String(a), ...shuffle(w).slice(0,3).map(String)], String(a)]; }
+    return [`${a} × ${b} = ?`, [String(p), ...shuffle(d).slice(0,3).map(String)], String(p)];
+  });
+}
+
 let S = { subject:null, groups:[], tiles:[], cur:-1, attemptGroup:-1, secs:30, timer:null, answer:"" };
 let chosen = null;
 
@@ -212,7 +250,7 @@ function start(){
     name: $('gn'+i).value.trim() || `Qrup ${i+1}`,
     score: 0, turn: 0
   }));
-  S.tiles = shuffle(BANK[chosen]).slice(0,29).map(x => ({ q:x[0], o:x[1], a:x[2], done:false, tried:[], winner:null }));
+  S.tiles = (chosen==='math' ? shuffle(genMath()).slice(0,29) : [...shuffle(BANK.hard), ...shuffle(BANK.az.filter(x => !/cümlə|işarə|hərf|Ay sağ|Bakı/i.test(x[0])))].slice(0,29)).map(x => ({ q:x[0], o:x[1], a:x[2], done:false, tried:[], winner:null }));
   renderScores(); renderBoard(); $('final').classList.add('hidden');
   showScreen('game');
 }
