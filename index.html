@@ -67,7 +67,7 @@ input,select{font:inherit;padding:10px;border-radius:10px;border:1px solid #ccc;
     <input id="cls" value="3-cü sinif">
   </div>
   <div class="card">
-    <h3>3. Qruplar (hər qrupda 6 uşaq)</h3>
+    <h3>3. Qruplar</h3>
     <div id="groupForm" class="groups"></div>
   </div>
   <div class="row"><button class="big" onclick="start()">Oyunu başlat ▶</button></div>
@@ -132,7 +132,24 @@ const BANK = {
     ["24 : 4 = ?", ["5","6","7","8"], "6"],
     ["7 × 4 = ?", ["21","28","35","24"], "28"],
     ["100 − 36 = ?", ["64","74","54","66"], "64"],
-    ["45 : 5 = ?", ["7","8","9","10"], "9"]
+    ["45 : 5 = ?", ["7","8","9","10"], "9"],
+    ["25 + 46 = ?", ["61","71","81","69"], "71"],
+    ["90 − 27 = ?", ["63","73","67","57"], "63"],
+    ["5 × 6 = ?", ["25","30","35","40"], "30"],
+    ["9 × 4 = ?", ["32","36","45","40"], "36"],
+    ["7 × 8 = ?", ["54","56","63","49"], "56"],
+    ["40 : 5 = ?", ["6","7","8","9"], "8"],
+    ["72 : 8 = ?", ["8","9","7","6"], "9"],
+    ["35 : 7 = ?", ["4","5","6","7"], "5"],
+    ["4 × 8 = ?", ["28","30","32","36"], "32"],
+    ["12 : 3 = ?", ["3","4","5","6"], "4"],
+    ["64 + 28 = ?", ["92","82","90","96"], "92"],
+    ["150 − 60 = ?", ["80","90","100","110"], "90"],
+    ["2 × 9 = ?", ["16","18","20","14"], "18"],
+    ["54 : 6 = ?", ["8","7","9","6"], "9"],
+    ["6 × 6 = ?", ["30","36","42","24"], "36"],
+    ["28 : 4 = ?", ["6","7","8","9"], "7"],
+    ["11 × 3 = ?", ["33","30","36","27"], "33"]
   ],
   az: [
     ["Hansı söz düzgün yazılıb?", ["məktəb","mekdəb","məqtəb","mektəb"], "məktəb"],
@@ -146,7 +163,24 @@ const BANK = {
     ["“Kiçik” sözünün əksi hansıdır?", ["balaca","böyük","yaxın","uzun"], "böyük"],
     ["Hansı söz saitlə başlayır?", ["ev","alma","kitab","gül"], "alma"],
     ["“Mən” sözü hansı nitq hissəsidir?", ["əvəzlik","isim","sifət","feil"], "əvəzlik"],
-    ["Hansı söz təkdir?", ["uşaqlar","kitablar","ağaclar","kitab"], "kitab"]
+    ["Hansı söz təkdir?", ["uşaqlar","kitablar","ağaclar","kitab"], "kitab"],
+    ["Hansı söz düzgün yazılıb?", ["kitab","kitap","kitabb","kitaq"], "kitab"],
+    ["Cümlənin sonunda hansı işarə qoyulur?", ["nöqtə","vergül","nida işarəsi","defis"], "nöqtə"],
+    ["Ağac sözünün cəmi hansıdır?", ["ağaclar","ağaclara","ağacda","ağacı"], "ağaclar"],
+    ["Hansı söz zərfdir?", ["tez","kitab","ev","qırmızı"], "tez"],
+    ["Gül sözü neçə hecadır?", ["1","2","3","4"], "1"],
+    ["Hansı söz samitlə başlayır?", ["alma","ev","kitab","üzüm"], "kitab"],
+    ["Böyük sözünün əksi hansıdır?", ["uzun","kiçik","geniş","yaxın"], "kiçik"],
+    ["Hansı nitq hissəsi hərəkət bildirir?", ["feil","isim","sifət","zərf"], "feil"],
+    ["Məktəb sözündə neçə sait var?", ["1","2","3","4"], "2"],
+    ["Hansı söz şəxs əvəzliyidir?", ["sən","kitab","gözəl","gəldi"], "sən"],
+    ["Hansı söz kiçik hərflə yazılmalıdır?", ["Bakı","ev","Azərbaycan","Gəncə"], "ev"],
+    ["Hansı cümlə nida işarəsi ilə bitir?", ["Ay sağ ol!","Sən hardasan?","Məktəbə gedirəm.","Kitab oxuyuram."], "Ay sağ ol!"],
+    ["Qış sözünün əksi hansıdır?", ["yay","payız","bahar","gecə"], "yay"],
+    ["Hansı söz çoxluq bildirir?", ["uşaqlar","uşaq","ev","alma"], "uşaqlar"],
+    ["Hansı söz isim deyil?", ["kitab","ev","ağac","qaçmaq"], "qaçmaq"],
+    ["Hansı söz fəsil adıdır?", ["payız","alma","kitab","gül"], "payız"],
+    ["Hansı söz bitki adıdır?", ["alma","kitab","gül","qələm"], "gül"]
   ]
 };
 
@@ -163,7 +197,6 @@ function buildGroupInputs(){
     <div class="card" style="margin:0">
       <b>Qrup ${i+1}</b>
       <input id="gn${i}" value="Qrup ${i+1}" placeholder="Qrupun adı">
-      ${[0,1,2,3,4,5].map(k => `<input id="m${i}_${k}" placeholder="${k+1}-ci uşaq" style="margin-top:6px">`).join('')}
     </div>`).join('');
 }
 function pickSubj(k){
@@ -177,10 +210,9 @@ function start(){
   $('clsName').textContent = $('cls').value || '3-cü sinif';
   S.groups = [0,1,2,3].map(i => ({
     name: $('gn'+i).value.trim() || `Qrup ${i+1}`,
-    members: [0,1,2,3,4,5].map(k => $('m'+i+'_'+k).value.trim() || `Uşaq ${i*6+k+1}`),
     score: 0, turn: 0
   }));
-  S.tiles = shuffle(BANK[chosen]).slice(0,10).map(x => ({ q:x[0], o:x[1], a:x[2], done:false, tried:[], winner:null }));
+  S.tiles = shuffle(BANK[chosen]).slice(0,29).map(x => ({ q:x[0], o:x[1], a:x[2], done:false, tried:[], winner:null }));
   renderScores(); renderBoard(); $('final').classList.add('hidden');
   showScreen('game');
 }
@@ -189,7 +221,7 @@ function backSetup(){ if(confirm('Oyun sıfırlansın?')){ showScreen('setup'); 
 /* ---------- ÇƏRÇİVƏ ---------- */
 function renderScores(){
   $('scores').innerHTML = S.groups.map(g => `
-    <div class="score"><div><b>${g.name}</b></div><div class="pts">${g.score}</div><small>${g.members.join(' & ')}</small></div>`).join('');
+    <div class="score"><div><b>${g.name}</b></div><div class="pts">${g.score}</div></div>`).join('');
 }
 function renderBoard(){
   const left = S.tiles.filter(t => !t.done).length;
@@ -224,14 +256,12 @@ function renderChooser(){
 }
 function startAttempt(g){
   const grp = S.groups[g];
-  const member = grp.members[grp.turn % 2];
-  grp.turn++;
   S.attemptGroup = g;
   const t = S.tiles[S.cur];
   S.answer = t.a;
   $('chooser').classList.add('hidden');
   $('attempt').classList.remove('hidden');
-  $('who').textContent = `${grp.name} — cavablandırır: ${member}`;
+  $('who').textContent = `${grp.name} cavablandırır`;
   $('opts').innerHTML = shuffle(t.o).map(o => `<div class="opt">${o}</div>`).join('');
   $('verdict').textContent = '';
   $('timeNote').textContent = '';
