@@ -211,9 +211,10 @@ BANK.hard = [
   ["Hansı söz əvəzlikdir?", ["onlar","kitab","gözəl","qaçdı"], "onlar"],
   ["Hansı söz sıra saydır?", ["birinci","bir","iki","üç"], "birinci"]
 ];
+const ok3 = x => !/cümlə|işarə|hərf|Ay sağ|Bakı|əvəzlik|zərf|şəkilçi|mürəkkəb|düztəlmə|sıra say|nida|nitq hissəsi|ümumi isim/i.test(x[0]);
 function genMath(){
   const pairs = [];
-  for(let a=2;a<=12;a++) for(let b=3;b<=12;b++) pairs.push([a,b]);
+  for(let a=2;a<=10;a++) for(let b=2;b<=10;b++) pairs.push([a,b]);
   return shuffle(pairs).slice(0,29).map(([a,b]) => {
     const p = a*b;
     const d = [p+1,p-1,p+a,p-a,p+b,p-b].filter((x,i,arr) => x>0 && x!==p && arr.indexOf(x)===i);
@@ -250,7 +251,7 @@ function start(){
     name: $('gn'+i).value.trim() || `Qrup ${i+1}`,
     score: 0, turn: 0
   }));
-  S.tiles = (chosen==='math' ? shuffle(genMath()).slice(0,29) : [...shuffle(BANK.hard), ...shuffle(BANK.az.filter(x => !/cümlə|işarə|hərf|Ay sağ|Bakı/i.test(x[0])))].slice(0,29)).map(x => ({ q:x[0], o:x[1], a:x[2], done:false, tried:[], winner:null }));
+  S.tiles = (chosen==='math' ? shuffle(genMath()).slice(0,29) : [...shuffle(BANK.hard.filter(ok3)), ...shuffle(BANK.az.filter(ok3))].slice(0,29)).map(x => ({ q:x[0], o:x[1], a:x[2], done:false, tried:[], winner:null }));
   renderScores(); renderBoard(); $('final').classList.add('hidden');
   showScreen('game');
 }
